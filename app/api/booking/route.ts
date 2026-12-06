@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
+import { formatUahPrice, getBookingPriceBreakdown } from "@/lib/utils/roomPricing";
 
 // Initialize Resend
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -63,6 +64,54 @@ export async function POST(request: NextRequest) {
     const end = new Date(endDate);
     const nights = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
 
+    // Price is computed here from the room config, not taken from the client
+    const parseDateOnly = (iso: string) => {
+      const [y, m, d] = iso.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    };
+    const price =
+      data.roomNumber != null
+        ? getBookingPriceBreakdown(
+            data.roomNumber,
+            { from: parseDateOnly(startDate), to: parseDateOnly(endDate) },
+            adults,
+            pets
+          )
+        : null;
+
+    const priceRow = (label: string, value: number, bold = false) =>
+      `<p style="margin: 5px 0;">${bold ? "<strong>" : ""}${label}:${bold ? "</strong>" : ""} ${formatUahPrice(value)}</p>`;
+
+    const priceContent = price
+      ? `
+        <div style="background-color: #f8fafc; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0; margin-top: 16px;">
+          <h3 style="color: #1f2937; margin: 0 0 10px;">Вартість</h3>
+          ${priceRow(
+            price.perNightUniform
+              ? `Проживання (${formatUahPrice(price.minNightly)} × ${price.nights} ноч.)`
+              : `Проживання (${price.nights} ноч., ${formatUahPrice(price.minNightly)} – ${formatUahPrice(price.maxNightly)} / ніч)`,
+            price.accommodationTotal
+          )}
+          ${
+            price.extraPersons > 0
+              ? priceRow(
+                  `Додаткова особа (${formatUahPrice(price.extraPersonPricePerNight)} / ніч × ${price.extraPersons} × ${price.nights} ноч.)`,
+                  price.extraPersonsTotal
+                )
+              : ""
+          }
+          ${
+            price.pets > 0
+              ? priceRow(
+                  `Домашні тварини (${formatUahPrice(price.petPricePerStay)} × ${price.pets}, за весь період)`,
+                  price.petsTotal
+                )
+              : ""
+          }
+          ${priceRow("Разом", price.total, true)}
+        </div>`
+      : "";
+
     // Create email content
     const emailSubject = `Заявка - ${name}`;
     const viewType = data.isMirador ? "Mirador" : "Звичайна";
@@ -85,6 +134,7 @@ export async function POST(request: NextRequest) {
           <p style="margin: 5px 0;"><strong>Вид форми:</strong> ${viewType}</p>
           <p style="margin: 5px 0; color: #6b7280; font-size: 14px;">Отримано: ${new Date().toLocaleString("uk-UA")}</p>
         </div>
+        ${priceContent}
       </div>
     `;
 
@@ -115,6 +165,7 @@ export async function POST(request: NextRequest) {
           pets,
           total: adults + children,
         },
+        price,
       },
     });
   } catch (error) {

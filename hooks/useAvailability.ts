@@ -219,6 +219,16 @@ export const useAvailability = (currentMonth: Date, guestInfo?: GuestInfo, isMir
     return availableRooms;
   };
 
+  /** Whether a room is free on a given night; null when that month's data isn't loaded. */
+  const isRoomNightAvailable = (roomNumber: number, date: Date): boolean | null => {
+    const row = monthlyAvailability?.data?.find(
+      room =>
+        room.roomNumber === roomNumber && room.year === date.getFullYear() && room.month === date.getMonth() + 1
+    );
+    if (!row) return null;
+    return row.availableDates.includes(date.getDate());
+  };
+
   // Fetch monthly availability when hook is used
   useEffect(() => {
     fetchMonthlyAvailability(currentMonth);
@@ -231,5 +241,6 @@ export const useAvailability = (currentMonth: Date, guestInfo?: GuestInfo, isMir
     getAvailableDates,
     getCompletelyOccupiedDates,
     getRoomsForDateRange,
+    isRoomNightAvailable,
   };
 };

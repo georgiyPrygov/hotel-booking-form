@@ -22,7 +22,7 @@ export const sharedRoomPricePeriods: SharedRoomPricePeriod[] = [
   },
   {
     start: "2026-12-30",
-    end: "2027-01-02",
+    end: "2027-01-01",
     prices: {
       1: 5000,
       2: 5400,
@@ -34,7 +34,7 @@ export const sharedRoomPricePeriods: SharedRoomPricePeriod[] = [
     },
   },
   {
-    start: "2027-01-03",
+    start: "2027-01-02",
     end: "2027-12-31",
     prices: {
       1: 2700,
@@ -47,6 +47,12 @@ export const sharedRoomPricePeriods: SharedRoomPricePeriod[] = [
     },
   },
 ];
+
+/** One-time fee per pet for the whole stay, same for hotel rooms and Mirador. */
+export const PET_PRICE_PER_STAY = 300;
+
+/** Guests included in every room's nightly price ("/ ніч для 2х осіб"). */
+const INCLUDED_PERSONS = 2;
 
 const pricePeriodsForRoom = (roomNumber: number, extra?: RoomPricePeriod[]): RoomPricePeriod[] => {
   const fromShared: RoomPricePeriod[] = sharedRoomPricePeriods.flatMap(period => {
@@ -65,14 +71,16 @@ export const roomsConfig: Record<number, RoomConfig> = {
     name: "№1 Cтандарт",
     description: "2 гостя · 1 спальня · 1 двухспальне ліжко · 1 санвузол · вихід на терассу · вид на гори",
     maxPersons: 2,
+    includedPersons: INCLUDED_PERSONS,
+    petPricePerStay: PET_PRICE_PER_STAY,
     price: 2500,
     pricePeriods: pricePeriodsForRoom(1),
     images: [
-      "/assets/images/rooms/room-1/room-1.jpeg",
-      "/assets/images/rooms/room-1/bed-1.jpeg",
+      "/assets/images/rooms/room-1/window-1.webp",
+      "/assets/images/rooms/room-1/bed-1.jpg",
+      "/assets/images/rooms/room-1/room-1.webp",
       "/assets/images/rooms/room-1/view-1.jpeg",
-      "/assets/images/rooms/room-1/wc-1.jpeg",
-      "/assets/images/rooms/room-1/window-1.jpeg",
+      "/assets/images/rooms/room-1/wc-1.jpg",
     ],
   },
   2: {
@@ -81,6 +89,9 @@ export const roomsConfig: Record<number, RoomConfig> = {
     name: "№2 Люкс",
     description: "2-3 гостя · 1 спальня · 1 двоспальне ліжко · 1 санвузол · вихід на терассу · вид на гори",
     maxPersons: 3,
+    includedPersons: INCLUDED_PERSONS,
+    extraPersonPrice: 750,
+    petPricePerStay: PET_PRICE_PER_STAY,
     price: 2700,
     pricePeriods: pricePeriodsForRoom(2),
     images: [
@@ -97,6 +108,8 @@ export const roomsConfig: Record<number, RoomConfig> = {
     name: "№3 Люкс",
     description: "2 гостя · 1 спальня · 1 двоспальне ліжко · 1 санвузол · вихід на терассу · вид на гори",
     maxPersons: 2,
+    includedPersons: INCLUDED_PERSONS,
+    petPricePerStay: PET_PRICE_PER_STAY,
     price: 2700,
     pricePeriods: pricePeriodsForRoom(3),
     images: [
@@ -113,6 +126,8 @@ export const roomsConfig: Record<number, RoomConfig> = {
     name: "№4 Делюкс",
     description: "2 гостя · 1 спальня · 1 двоспальне ліжко · 1 санвузол · вихід на терассу · вид на гори",
     maxPersons: 2,
+    includedPersons: INCLUDED_PERSONS,
+    petPricePerStay: PET_PRICE_PER_STAY,
     price: 2900,
     pricePeriods: pricePeriodsForRoom(4),
     images: [
@@ -129,6 +144,8 @@ export const roomsConfig: Record<number, RoomConfig> = {
     name: "№5 Делюкс",
     description: "2 гостя · 1 спальня · 1 двоспальне ліжко · 1 санвузол · вихід на терассу · вид на гори",
     maxPersons: 2,
+    includedPersons: INCLUDED_PERSONS,
+    petPricePerStay: PET_PRICE_PER_STAY,
     price: 2900,
     pricePeriods: pricePeriodsForRoom(5),
     images: [
@@ -145,6 +162,9 @@ export const roomsConfig: Record<number, RoomConfig> = {
     name: "№6 Делюкс",
     description: "2-3 гостя · 1 спальня · 1 двоспальне ліжко · 1 санвузол · вихід на терассу · вид на гори",
     maxPersons: 3,
+    includedPersons: INCLUDED_PERSONS,
+    extraPersonPrice: 750,
+    petPricePerStay: PET_PRICE_PER_STAY,
     price: 2900,
     pricePeriods: pricePeriodsForRoom(6),
     images: [
@@ -162,6 +182,9 @@ export const roomsConfig: Record<number, RoomConfig> = {
     description:
       "2-4 гостя · 1 двоспальне ліжко · 1 розкладна канапа · кухня · 1 санвузол · вихід на терассу · вид на гори",
     maxPersons: 4,
+    includedPersons: INCLUDED_PERSONS,
+    extraPersonPrice: 500,
+    petPricePerStay: PET_PRICE_PER_STAY,
     price: 5000,
     pricePeriods: pricePeriodsForRoom(7),
     images: [

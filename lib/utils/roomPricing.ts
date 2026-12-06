@@ -1,5 +1,5 @@
 import { DateRange } from "react-day-picker";
-import { RoomPriceDisplay, RoomPricePeriod, RoomStayPriceSummary, StayNightPriceLine } from "../../types/availability";
+import { BookingPriceBreakdown, RoomPriceDisplay, RoomPricePeriod, RoomStayPriceSummary, StayNightPriceLine } from "../../types/availability";
 import { getRoomConfig } from "../../data/roomsConfig";
 
 const parseDateOnly = (iso: string): Date => {
@@ -80,6 +80,44 @@ export const getRoomStayPriceSummary = (
     perNightUniform: minNightly === maxNightly,
     minNightly,
     maxNightly,
+  };
+};
+
+/**
+ * Full stay price: room nights, extra adults above `includedPersons` (per night),
+ * and pets (one-time per stay). Children up to 3 years are free and not passed in.
+ */
+export const getBookingPriceBreakdown = (
+  roomNumber: number,
+  dateRange: Pick<DateRange, "from" | "to">,
+  adults: number,
+  pets: number
+): BookingPriceBreakdown | null => {
+  const config = getRoomConfig(roomNumber);
+  const summary = getRoomStayPriceSummary(roomNumber, dateRange);
+  if (!config || !summary) return null;
+
+  const paidGuests = Math.min(Math.max(adults, 0), config.maxPersons);
+  const extraPersonPricePerNight = config.extraPersonPrice ?? 0;
+  const extraPersons = extraPersonPricePerNight > 0 ? Math.max(0, paidGuests - config.includedPersons) : 0;
+  const extraPersonsTotal = extraPersons * extraPersonPricePerNight * summary.nights;
+
+  const petCount = Math.max(pets, 0);
+  const petsTotal = petCount * config.petPricePerStay;
+
+  return {
+    nights: summary.nights,
+    accommodationTotal: summary.total,
+    perNightUniform: summary.perNightUniform,
+    minNightly: summary.minNightly,
+    maxNightly: summary.maxNightly,
+    extraPersons,
+    extraPersonPricePerNight,
+    extraPersonsTotal,
+    pets: petCount,
+    petPricePerStay: config.petPricePerStay,
+    petsTotal,
+    total: summary.total + extraPersonsTotal + petsTotal,
   };
 };
 

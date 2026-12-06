@@ -46,6 +46,17 @@ export interface MinimumStayPeriod {
   message: string;
 }
 
+export interface WeekendMinimumStayRule {
+  roomNumbers: number[];
+  /** Night weekdays the rule applies to (Date.getDay(): 0 = Sunday … 6 = Saturday). */
+  weekdays: number[];
+  minNights: number;
+  message: string;
+}
+
+/** true = free, false = booked, null = no data loaded for that month. */
+export type RoomNightAvailabilityCheck = (roomNumber: number, date: Date) => boolean | null;
+
 export interface MinimumStayViolation {
   period: MinimumStayPeriod;
   nightsInPeriod: number;
@@ -56,7 +67,14 @@ export interface RoomConfig {
   roomName: string;
   name: string;
   description: string;
+  /** Maximum number of paying guests (adults). Children up to 3 years stay free and are not counted. */
   maxPersons: number;
+  /** Guests already included in the nightly price. */
+  includedPersons: number;
+  /** Nightly surcharge for each guest above `includedPersons` (up to `maxPersons`). */
+  extraPersonPrice?: number;
+  /** One-time fee per pet for the whole stay (not per night). */
+  petPricePerStay: number;
   /** Default nightly price when no `pricePeriods` entry matches. */
   price: number;
   /** Date-specific nightly prices; if several periods match a date, the latest in config wins. */
@@ -77,6 +95,22 @@ export interface RoomStayPriceSummary {
   perNightUniform: boolean;
   minNightly: number;
   maxNightly: number;
+}
+
+export interface BookingPriceBreakdown {
+  nights: number;
+  /** Room price for all nights (included guests only). */
+  accommodationTotal: number;
+  perNightUniform: boolean;
+  minNightly: number;
+  maxNightly: number;
+  extraPersons: number;
+  extraPersonPricePerNight: number;
+  extraPersonsTotal: number;
+  pets: number;
+  petPricePerStay: number;
+  petsTotal: number;
+  total: number;
 }
 
 export interface RoomPriceDisplay {
@@ -112,6 +146,7 @@ export interface AvailableRoomsProps {
   availableRooms: RoomInfo[];
   isLoading?: boolean;
   isMirador?: boolean;
+  isRoomNightAvailable?: RoomNightAvailabilityCheck;
 }
 
 export interface ImageSliderProps {

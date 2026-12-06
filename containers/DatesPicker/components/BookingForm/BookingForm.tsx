@@ -1,6 +1,10 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { DateRange } from "react-day-picker";
 import { BookingService } from "../../../../services/bookingService";
+import { getRoomConfig } from "../../../../data/roomsConfig";
+import { formatUahPrice, getBookingPriceBreakdown } from "../../../../lib/utils/roomPricing";
+import { getWeekendMinimumStayWarning } from "../../../../lib/utils/minimumStay";
+import { RoomNightAvailabilityCheck } from "../../../../types/availability";
 
 interface BookingFormData {
   name: string;
@@ -25,6 +29,7 @@ interface BookingFormProps {
   onSubmit: () => void; // Just a success callback
   onCancel: () => void;
   isMirador?: boolean;
+  isRoomNightAvailable?: RoomNightAvailabilityCheck;
 }
 
 export const BookingForm: React.FC<BookingFormProps> = ({
@@ -34,6 +39,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
   onSubmit,
   onCancel,
   isMirador = false,
+  isRoomNightAvailable,
 }) => {
   const [formData, setFormData] = useState<BookingFormData>({
     name: "",
@@ -42,6 +48,15 @@ export const BookingForm: React.FC<BookingFormProps> = ({
     children: 0,
     dogs: 0,
   });
+
+  const maxPersons = getRoomConfig(roomNumber)?.maxPersons ?? Infinity;
+
+  const priceBreakdown = useMemo(
+    () => getBookingPriceBreakdown(roomNumber, selectedRange, formData.adults, formData.dogs),
+    [roomNumber, selectedRange, formData.adults, formData.dogs]
+  );
+
+  const weekendWarning = getWeekendMinimumStayWarning(roomNumber, selectedRange, isRoomNightAvailable);
 
   const [errors, setErrors] = useState<BookingFormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -61,6 +76,8 @@ export const BookingForm: React.FC<BookingFormProps> = ({
 
     if (formData.adults < 1) {
       newErrors.adults = "Мінімум 1 дорослий";
+    } else if (formData.adults > maxPersons) {
+      newErrors.adults = `Максимум ${maxPersons} гостей для цього номера`;
     }
 
     setErrors(newErrors);
@@ -114,7 +131,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
   const handleNumberChange = (field: keyof Pick<BookingFormData, "adults" | "children" | "dogs">, delta: number) => {
     setFormData(prev => ({
       ...prev,
-      [field]: Math.max(0, prev[field] + delta),
+      [field]: Math.min(field === "adults" ? maxPersons : Infinity, Math.max(0, prev[field] + delta)),
     }));
   };
 
@@ -165,6 +182,12 @@ export const BookingForm: React.FC<BookingFormProps> = ({
         </div>
       </div>
 
+      {weekendWarning && (
+        <div className="mb-6 text-amber-900 bg-amber-50 border border-amber-200 px-3 py-2 rounded-lg text-sm">
+          {weekendWarning}
+        </div>
+      )}
+
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Name Field */}
         <div>
@@ -210,6 +233,9 @@ export const BookingForm: React.FC<BookingFormProps> = ({
           <div className="flex items-center justify-between py-3 border-b border-gray-100">
             <div>
               <div className="font-medium text-gray-900">Дорослі</div>
+              {Number.isFinite(maxPersons) && (
+                <div className="text-sm text-gray-500">Максимум {maxPersons}</div>
+              )}
             </div>
             <div className="flex items-center space-x-3">
               <button
@@ -224,7 +250,8 @@ export const BookingForm: React.FC<BookingFormProps> = ({
               <button
                 type="button"
                 onClick={() => handleNumberChange("adults", 1)}
-                className="w-8 h-8 border border-gray-300 rounded-full flex items-center justify-center text-gray-600 hover:border-gray-400 cursor-pointer"
+                disabled={formData.adults >= maxPersons}
+                className="w-8 h-8 border border-gray-300 rounded-full flex items-center justify-center text-gray-600 hover:border-gray-400 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 +
               </button>
@@ -235,7 +262,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
           <div className="flex items-center justify-between py-3 border-b border-gray-100">
             <div>
               <div className="font-medium text-gray-900">Діти</div>
-              <div className="text-sm text-gray-500">До 3 років включно</div>
+              <div className="text-sm text-gray-500">До 3 років включно, безкоштовно</div>
             </div>
             <div className="flex items-center space-x-3">
               <button
@@ -286,6 +313,50 @@ export const BookingForm: React.FC<BookingFormProps> = ({
 
         {/* Validation Error for Adults */}
         {errors.adults && <p className="text-sm text-red-600">{errors.adults}</p>}
+
+        {/* Price Summary */}
+        {priceBreakdown && (
+          <div className="rounded-lg bg-gray-50 p-4 space-y-2 text-sm">
+            <div className="flex justify-between gap-4">
+              <span className="text-gray-600">
+                {priceBreakdown.perNightUniform
+                  ? `Проживання: ${formatUahPrice(priceBreakdown.minNightly)} × ${priceBreakdown.nights} ${getNightsText(priceBreakdown.nights)}`
+                  : `Проживання: ${priceBreakdown.nights} ${getNightsText(priceBreakdown.nights)} (${formatUahPrice(priceBreakdown.minNightly)} – ${formatUahPrice(priceBreakdown.maxNightly)} / ніч)`}
+              </span>
+              <span className="font-medium text-gray-900 whitespace-nowrap">
+                {formatUahPrice(priceBreakdown.accommodationTotal)}
+              </span>
+            </div>
+            {priceBreakdown.extraPersons > 0 && (
+              <div className="flex justify-between gap-4">
+                <span className="text-gray-600">
+                  Додаткова особа: {formatUahPrice(priceBreakdown.extraPersonPricePerNight)} / ніч ×{" "}
+                  {priceBreakdown.extraPersons} × {priceBreakdown.nights} {getNightsText(priceBreakdown.nights)}
+                </span>
+                <span className="font-medium text-gray-900 whitespace-nowrap">
+                  {formatUahPrice(priceBreakdown.extraPersonsTotal)}
+                </span>
+              </div>
+            )}
+            {priceBreakdown.pets > 0 && (
+              <div className="flex justify-between gap-4">
+                <span className="text-gray-600">
+                  Домашні тварини: {formatUahPrice(priceBreakdown.petPricePerStay)} × {priceBreakdown.pets} (за весь
+                  період)
+                </span>
+                <span className="font-medium text-gray-900 whitespace-nowrap">
+                  {formatUahPrice(priceBreakdown.petsTotal)}
+                </span>
+              </div>
+            )}
+            <div className="flex justify-between gap-4 pt-2 border-t border-gray-200 text-base">
+              <span className="font-semibold text-gray-900">Разом</span>
+              <span className="font-semibold text-gray-900 whitespace-nowrap">
+                {formatUahPrice(priceBreakdown.total)}
+              </span>
+            </div>
+          </div>
+        )}
 
         {/* Action Buttons */}
         <div className="flex space-x-3 pt-4">

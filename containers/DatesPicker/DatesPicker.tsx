@@ -22,7 +22,7 @@ export const DatesPicker: React.FC<DatesPickerProps> = ({ className, isMirador =
   });
 
   // Custom hooks for data and validation
-  const { monthlyAvailability, monthlyLoading, getAvailableDates, getCompletelyOccupiedDates, getRoomsForDateRange } =
+  const { monthlyAvailability, monthlyLoading, getAvailableDates, getCompletelyOccupiedDates, getRoomsForDateRange, isRoomNightAvailable } =
     useAvailability(currentMonth, undefined, isMirador);
 
   const { isRangeValid, getAllowedCheckoutDates, getAllDisabledDates } = useDateValidation(
@@ -131,6 +131,7 @@ export const DatesPicker: React.FC<DatesPickerProps> = ({ className, isMirador =
         availableRooms={availableRooms}
         isLoading={monthlyLoading}
         isMirador={isMirador}
+        isRoomNightAvailable={isRoomNightAvailable}
       />
     </div>
   );

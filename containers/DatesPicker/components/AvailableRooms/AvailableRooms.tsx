@@ -19,6 +19,7 @@ export const AvailableRooms: React.FC<AvailableRoomsProps> = ({
   availableRooms,
   isLoading,
   isMirador = false,
+  isRoomNightAvailable,
 }) => {
   const [bookingState, setBookingState] = useState<BookingState>({
     isBooking: false,
@@ -137,6 +138,7 @@ export const AvailableRooms: React.FC<AvailableRoomsProps> = ({
           onSubmit={handleBookingSubmit}
           onCancel={handleBookingCancel}
           isMirador={isMirador}
+          isRoomNightAvailable={isRoomNightAvailable}
         />
       </div>
     );
