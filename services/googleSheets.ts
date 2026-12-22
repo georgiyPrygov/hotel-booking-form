@@ -805,8 +805,8 @@ class GoogleSheetsService {
       const availableDates: number[] = [];
       const occupiedDates: number[] = [];
 
-      // Check each column up to the number of days in the month
-      for (let colIndex = 1; colIndex < Math.min(row.values.length, daysInMonth + 1); colIndex++) {
+      // Check every day of the month. Google omits empty trailing cells, so a missing cell means a blank (free) day.
+      for (let colIndex = 1; colIndex <= daysInMonth; colIndex++) {
         const cell = row.values[colIndex];
         const date = colIndex; // B=1, C=2, D=3, etc.
 
