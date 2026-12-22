@@ -62,26 +62,17 @@ const DatesPickerContent: React.FC<DatesPickerProps> = ({ className, isMirador =
     // fetchMonthlyAvailability is automatically called by useAvailability hook when currentMonth changes
   };
 
-  // Get available dates with special handling for range picking mode
-  const getAvailableDatesForPicker = (): Date[] => {
-    const normalAvailable = getAvailableDates();
+  const isNightFree = (date: Date): boolean =>
+    isRangeValid(date, new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1));
 
-    if (selectedRange?.from && !selectedRange.to) {
-      const checkoutCandidates = getAllowedCheckoutDates(selectedRange.from);
-      const merged = [...normalAvailable];
-      for (const checkout of checkoutCandidates) {
-        if (!merged.some(date => date.getTime() === checkout.getTime())) {
-          merged.push(checkout);
-        }
-      }
-      return merged;
-    }
-
-    return normalAvailable;
-  };
+  // Booked days that can still be picked as the checkout for the chosen check-in
+  const checkoutOnlyDates =
+    selectedRange?.from && !selectedRange.to
+      ? getAllowedCheckoutDates(selectedRange.from).filter(date => !isNightFree(date))
+      : [];
 
   // Handle date range selection with validation
-  const handleRangeSelect = (range: DateRange | undefined) => {
+  const handleRangeSelect = (range: DateRange | undefined, clickedDate: Date) => {
     if (!range) {
       setSelectedRange(undefined);
 
@@ -93,6 +84,25 @@ const DatesPickerContent: React.FC<DatesPickerProps> = ({ className, isMirador =
       setSelectedRange(undefined);
 
       return;
+    }
+
+    // While picking a checkout: clicking the check-in again clears it, and a day before it starts a new check-in.
+    // Days after the last possible checkout are disabled, so they never get here.
+    if (selectedRange?.from) {
+      if (clickedDate.getTime() === selectedRange.from.getTime()) {
+        setSelectedRange(undefined);
+
+        return;
+      }
+
+      const canCheckOut = clickedDate > selectedRange.from && isRangeValid(selectedRange.from, clickedDate);
+      if (!canCheckOut) {
+        if (isNightFree(clickedDate)) {
+          setSelectedRange({ from: clickedDate, to: undefined });
+        }
+
+        return;
+      }
     }
 
     // If from and to are the same date, this is likely a first click or reset
@@ -127,7 +137,7 @@ const DatesPickerContent: React.FC<DatesPickerProps> = ({ className, isMirador =
     }
   };
 
-  const availableDates = getAvailableDatesForPicker();
+  const availableDates = getAvailableDates();
   const completelyOccupiedDates = getCompletelyOccupiedDates();
   const disabledDates = getAllDisabledDates();
   const availableRooms = getRoomsForDateRange(selectedRange);
@@ -141,6 +151,7 @@ const DatesPickerContent: React.FC<DatesPickerProps> = ({ className, isMirador =
         disabled={disabledDates}
         availableDates={availableDates}
         occupiedDates={completelyOccupiedDates}
+        checkoutOnlyDates={checkoutOnlyDates}
         isLoading={monthlyLoading}
         isMirador={isMirador}
       />

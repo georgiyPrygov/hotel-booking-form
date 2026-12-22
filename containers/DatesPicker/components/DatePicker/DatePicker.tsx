@@ -1,16 +1,18 @@
 import React from "react";
-import { DayPicker, DateRange } from "react-day-picker";
+import { DayPicker, DateRange, Matcher } from "react-day-picker";
 import { uk } from "date-fns/locale";
 import "react-day-picker/dist/style.css";
 import { SkeletonLoader } from "../SkeletonLoader/SkeletonLoader";
 
 interface DatePickerProps {
   selectedRange: DateRange | undefined;
-  onSelect: (range: DateRange | undefined) => void;
+  onSelect: (range: DateRange | undefined, clickedDate: Date) => void;
   onMonthChange: (month: Date) => void;
-  disabled: Date[];
+  disabled: Matcher[];
   availableDates: Date[];
   occupiedDates: Date[];
+  /** Booked days that are still valid as a checkout for the current check-in. */
+  checkoutOnlyDates: Date[];
   isLoading: boolean;
   isMirador?: boolean;
 }
@@ -22,6 +24,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   disabled,
   availableDates,
   occupiedDates,
+  checkoutOnlyDates,
   isLoading,
   isMirador = false,
 }) => {
@@ -100,8 +103,11 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   );
 
   const futureOccupiedDates = React.useMemo(
-    () => occupiedDates.filter(date => !isPastCalendarDay(date)),
-    [occupiedDates, isPastCalendarDay]
+    () =>
+      occupiedDates.filter(
+        date => !isPastCalendarDay(date) && !checkoutOnlyDates.some(day => day.getTime() === date.getTime())
+      ),
+    [occupiedDates, checkoutOnlyDates, isPastCalendarDay]
   );
 
   return (
