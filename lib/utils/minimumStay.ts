@@ -26,6 +26,8 @@ export const getMinimumStayViolation = (
     return null;
   }
 
+  const totalNights = getStayNightDates(dateRange.from, dateRange.to).length;
+
   for (const period of minimumStayPeriods) {
     const nightsInPeriod = countStayNightsWithinPeriod(
       dateRange.from,
@@ -34,7 +36,7 @@ export const getMinimumStayViolation = (
       period.end
     );
 
-    if (nightsInPeriod > 0 && nightsInPeriod < period.minNights) {
+    if (nightsInPeriod > 0 && totalNights < period.minNights) {
       return { period, nightsInPeriod };
     }
   }

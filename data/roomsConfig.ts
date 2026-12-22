@@ -21,8 +21,9 @@ export const sharedRoomPricePeriods: SharedRoomPricePeriod[] = [
     },
   },
   {
+    // New Year prices: nights 30.12 – 03.01, checkout 04.01
     start: "2026-12-30",
-    end: "2027-01-01",
+    end: "2027-01-03",
     prices: {
       1: 5000,
       2: 5400,
@@ -34,7 +35,7 @@ export const sharedRoomPricePeriods: SharedRoomPricePeriod[] = [
     },
   },
   {
-    start: "2027-01-02",
+    start: "2027-01-04",
     end: "2027-12-31",
     prices: {
       1: 2700,

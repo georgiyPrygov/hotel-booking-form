@@ -37,7 +37,7 @@ export interface SharedRoomPricePeriod {
 }
 
 /**
- * If a stay includes any charged night in [start, end], at least `minNights` of those nights are required.
+ * If a stay includes any charged night in [start, end], the whole stay must be at least `minNights` nights long.
  */
 export interface MinimumStayPeriod {
   start: string;
