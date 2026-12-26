@@ -16,7 +16,7 @@ interface BookingState {
 
 export const AvailableRooms: React.FC<AvailableRoomsProps> = ({
   selectedRange,
-  availableRooms,
+  availableRooms: freeRooms,
   isLoading,
   isMirador = false,
   isRoomNightAvailable,
@@ -78,7 +78,17 @@ export const AvailableRooms: React.FC<AvailableRoomsProps> = ({
   const nights = getNightsCount();
   const nightsText = nights === 1 ? "ніч" : nights < 5 ? "ночі" : "ночей";
   const rangeComplete = isStayRangeComplete(selectedRange);
-  const minimumStayViolation = rangeComplete ? getMinimumStayViolation(selectedRange) : null;
+  // The minimum stay can differ per room, so only offer free rooms whose own minimum is met
+  const availableRooms = freeRooms.filter(room => !getMinimumStayViolation(selectedRange, room.roomNumber));
+  // Nothing to offer: show a free room's own rule if it has one, else the general rule
+  const freeRoomViolations = freeRooms
+    .map(room => getMinimumStayViolation(selectedRange, room.roomNumber))
+    .filter(violation => violation !== null);
+  const minimumStayViolation =
+    rangeComplete && availableRooms.length === 0
+      ? (freeRoomViolations.find(violation => violation.message !== violation.period.message) ??
+        getMinimumStayViolation(selectedRange))
+      : null;
   const canShowRooms = rangeComplete && !minimumStayViolation;
 
   const handleBookRoom = (roomNumber: number, roomName: string) => {
@@ -154,7 +164,7 @@ export const AvailableRooms: React.FC<AvailableRoomsProps> = ({
 
         {minimumStayViolation ? (
           <div className="text-amber-900 bg-amber-50 border border-amber-200 px-3 py-2 rounded-lg text-sm max-w-xl">
-            {minimumStayViolation.period.message}
+            {minimumStayViolation.message}
           </div>
         ) : isLoading ? (
           <div className="flex items-center space-x-2 text-sm text-gray-600">

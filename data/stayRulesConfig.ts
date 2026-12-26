@@ -7,7 +7,7 @@ import { MinimumStayPeriod, WeekendMinimumStayRule } from "../types/availability
  * outside the period (e.g. 31.12 → 03.01 is 3 nights and is allowed).
  *
  * New Year: the nights of 30.12 – 03.01 are the holiday nights; 04.01 is the checkout day.
- * A stay that starts on 04.01 is therefore not subject to the 3-night minimum.
+ * A stay that starts on 04.01 is therefore not subject to the 3-night minimum. Room 1 needs only 2 nights.
  */
 export const minimumStayPeriods: MinimumStayPeriod[] = [
   {
@@ -16,6 +16,13 @@ export const minimumStayPeriods: MinimumStayPeriod[] = [
     minNights: 3,
     message:
       "На новорічні дати (30.12.2026 – 04.01.2027) мінімальний термін бронювання — 3 ночі. Будь ласка, оберіть довший період.",
+    roomOverrides: {
+      1: {
+        minNights: 2,
+        message:
+          "На новорічні дати (30.12.2026 – 04.01.2027) мінімальний термін бронювання номера №1 — 2 ночі, інших номерів — 3 ночі. Будь ласка, оберіть довший період.",
+      },
+    },
   },
 ];
 

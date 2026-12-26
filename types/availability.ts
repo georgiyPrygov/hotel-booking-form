@@ -44,6 +44,8 @@ export interface MinimumStayPeriod {
   end: string;
   minNights: number;
   message: string;
+  /** Different minimum for specific rooms, keyed by room number. */
+  roomOverrides?: Partial<Record<number, { minNights: number; message: string }>>;
 }
 
 export interface WeekendMinimumStayRule {
@@ -60,6 +62,8 @@ export type RoomNightAvailabilityCheck = (roomNumber: number, date: Date) => boo
 export interface MinimumStayViolation {
   period: MinimumStayPeriod;
   nightsInPeriod: number;
+  /** Text to show the guest (room-specific when the room has an override). */
+  message: string;
 }
 
 export interface RoomConfig {

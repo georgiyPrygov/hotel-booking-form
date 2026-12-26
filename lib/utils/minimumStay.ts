@@ -19,8 +19,10 @@ export const countStayNightsWithinPeriod = (
   ).length;
 };
 
+/** Pass `roomNumber` to apply that room's own minimum (`roomOverrides`), if it has one. */
 export const getMinimumStayViolation = (
-  dateRange: Pick<DateRange, "from" | "to">
+  dateRange: Pick<DateRange, "from" | "to">,
+  roomNumber?: number
 ): MinimumStayViolation | null => {
   if (!isStayRangeComplete(dateRange) || !dateRange.from || !dateRange.to) {
     return null;
@@ -36,8 +38,10 @@ export const getMinimumStayViolation = (
       period.end
     );
 
-    if (nightsInPeriod > 0 && totalNights < period.minNights) {
-      return { period, nightsInPeriod };
+    const rule = (roomNumber != null && period.roomOverrides?.[roomNumber]) || period;
+
+    if (nightsInPeriod > 0 && totalNights < rule.minNights) {
+      return { period, nightsInPeriod, message: rule.message };
     }
   }
 
